@@ -416,3 +416,39 @@ func removeFiles(files ...string) {
 		_ = os.Remove(file)
 	}
 }
+
+func TestProvisionerProvision_JSONGalaxyFile(t *testing.T) {
+	galaxyFile := filepath.Join(t.TempDir(), "requirements.yml")
+	requirements := `{"roles": [{"name": "a"}], "collections": [{"name": "b.c"}]}`
+	if err := os.WriteFile(galaxyFile, []byte(requirements), 0600); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	p := &Provisioner{
+		config: Config{
+			Command:               "ansible-playbook",
+			GalaxyCommand:         "ansible-galaxy",
+			GalaxyFile:            galaxyFile,
+			GalaxyRolesPath:       "/staging/galaxy_roles",
+			GalaxyCollectionsPath: "/staging/galaxy_collections",
+			PlaybookFile:          "playbook.yml",
+			StagingDir:            "/staging",
+		},
+	}
+	comm := &communicatorMock{}
+	if err := p.executeAnsible(packersdk.TestUi(t), comm); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	commands := strings.Join(comm.startCommand, "\n")
+	for _, want := range []string{
+		"ansible-galaxy install -r /staging/requirements.yml",
+		"ansible-galaxy collection install -r /staging/requirements.yml",
+		"ANSIBLE_COLLECTIONS_PATH=$ANSIBLE_COLLECTIONS_PATH:/staging/galaxy_collections",
+		"ANSIBLE_ROLES_PATH=$ANSIBLE_ROLES_PATH:/staging/galaxy_roles",
+	} {
+		if !strings.Contains(commands, want) {
+			t.Errorf("missing %q in commands:\n%s", want, commands)
+		}
+	}
+}

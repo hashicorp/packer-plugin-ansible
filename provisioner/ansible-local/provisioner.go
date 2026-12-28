@@ -11,10 +11,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2/hcldec"
+	"github.com/hashicorp/packer-plugin-ansible/provisioner/internal/galaxy"
 	"github.com/hashicorp/packer-plugin-sdk/common"
 	packersdk "github.com/hashicorp/packer-plugin-sdk/packer"
 	"github.com/hashicorp/packer-plugin-sdk/template/config"
@@ -509,8 +509,7 @@ func (p *Provisioner) executeGalaxy(ui packersdk.Ui, comm packersdk.Communicator
 	if err != nil {
 		return err
 	}
-	hasRoles, _ := regexp.Match(`(?m)^roles:`, f)
-	hasCollections, _ := regexp.Match(`(?m)^collections:`, f)
+	hasRoles, hasCollections := galaxy.RequirementsKeys(f)
 
 	// If if roles keyword present (v2 format), or no collections keyword present (v1), install roles
 	if hasRoles || !hasCollections {
@@ -596,8 +595,7 @@ func (p *Provisioner) executeAnsiblePlaybook(
 		if err != nil {
 			return err
 		}
-		galaxyFileHasCollections, _ = regexp.Match(`(?m)^collections:`, f)
-		galaxyFileHasRoles, _ = regexp.Match(`(?m)^roles:`, f)
+		galaxyFileHasRoles, galaxyFileHasCollections = galaxy.RequirementsKeys(f)
 	}
 
 	collections_path := []string{}
