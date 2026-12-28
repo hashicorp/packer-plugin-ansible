@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -906,4 +907,25 @@ func TestProvisionerPrepare_WinRMSSL(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProvisionerPrepare_VersionCheckUsesAnsibleEnvVars(t *testing.T) {
+	dir := t.TempDir()
+	command := filepath.Join(dir, "ansible-playbook")
+	script := "#!/bin/sh\n[ \"$PACKER_TEST_VERSION_ENV\" = \"set\" ] || exit 5\necho 'ansible-playbook [core 2.16.3]'\n"
+	if err := os.WriteFile(command, []byte(script), 0o700); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+	playbook := filepath.Join(dir, "playbook.yml")
+	if err := os.WriteFile(playbook, nil, 0o600); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	var p Provisioner
+	err := p.Prepare(map[string]interface{}{
+		"command":          command,
+		"playbook_file":    playbook,
+		"ansible_env_vars": []string{"PACKER_TEST_VERSION_ENV=set"},
+	})
+	assert.NoError(t, err)
 }

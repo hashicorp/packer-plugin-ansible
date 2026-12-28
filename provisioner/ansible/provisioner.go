@@ -418,7 +418,10 @@ func (p *Provisioner) Prepare(raws ...interface{}) error {
 }
 
 func (p *Provisioner) getVersion() error {
-	out, err := exec.Command(p.config.Command, "--version").Output()
+	cmd := exec.Command(p.config.Command, "--version")
+	// The version check needs the same environment as the later playbook run.
+	cmd.Env = append(os.Environ(), p.config.AnsibleEnvVars...)
+	out, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf(
 			"Error running \"%s --version\": %s", p.config.Command, err.Error())
