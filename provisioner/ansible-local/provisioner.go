@@ -460,7 +460,9 @@ func (p *Provisioner) provisionPlaybookFiles(ui packersdk.Ui, comm packersdk.Com
 		}
 	}
 	for index, playbookFile := range p.playbookFiles {
-		if playbookDir != "" && strings.HasPrefix(playbookFile, playbookDir) {
+		// Match whole path elements, so that a sibling such as "<playbook_dir>-other"
+		// is not mistaken for a file inside playbook_dir.
+		if playbookDir != "" && strings.HasPrefix(playbookFile, strings.TrimSuffix(playbookDir, string(filepath.Separator))+string(filepath.Separator)) {
 			p.playbookFiles[index] = strings.TrimPrefix(playbookFile, playbookDir)
 			continue
 		}

@@ -416,3 +416,40 @@ func removeFiles(files ...string) {
 		_ = os.Remove(file)
 	}
 }
+
+func TestProvisionerProvision_PlaybookFilesBesidePlaybookDir(t *testing.T) {
+	root := t.TempDir()
+	playbookDir := filepath.Join(root, "playbooks")
+	siblingDir := filepath.Join(root, "playbooks-extra")
+	for _, dir := range []string{playbookDir, siblingDir} {
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatalf("err: %s", err)
+		}
+	}
+	playbook := filepath.Join(siblingDir, "site.yml")
+	if err := os.WriteFile(playbook, nil, 0o600); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	var p Provisioner
+	config := testConfig()
+	config["playbook_dir"] = playbookDir
+	config["playbook_files"] = []string{playbook}
+	if err := p.Prepare(config); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	comm := &communicatorMock{}
+	if err := p.Provision(context.Background(), packersdk.TestUi(t), comm, make(map[string]interface{})); err != nil {
+		t.Fatalf("err: %s", err)
+	}
+
+	assertPlaybooksUploaded(comm, []string{filepath.ToSlash(playbook)})
+	remote := filepath.ToSlash(filepath.Join(p.config.StagingDir, playbook))
+	for _, cmd := range comm.startCommand {
+		if strings.Contains(cmd, "ansible-playbook "+remote) {
+			return
+		}
+	}
+	t.Fatalf("playbook %s was not executed: %v", remote, comm.startCommand)
+}
