@@ -15,7 +15,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -911,10 +910,6 @@ func TestProvisionerPrepare_WinRMSSL(t *testing.T) {
 }
 
 func TestProvisionerPrepare_VersionCheckUsesAnsibleEnvVars(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses a shell script as the ansible command")
-	}
-
 	dir := t.TempDir()
 	command := filepath.Join(dir, "ansible-playbook")
 	script := "#!/bin/sh\n[ \"$PACKER_TEST_VERSION_ENV\" = \"set\" ] || exit 5\necho 'ansible-playbook [core 2.16.3]'\n"
